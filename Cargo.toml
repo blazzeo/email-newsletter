@@ -4,3 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "link-arg--fuse-ld=/opt/homebrew/opt/llvm/bin/ld64.lld"]
