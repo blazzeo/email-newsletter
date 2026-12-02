@@ -1,5 +1,4 @@
 use std::net::TcpListener;
-use zero2prod;
 
 #[tokio::test]
 async fn check_health() {
@@ -19,7 +18,7 @@ fn spawn_app() -> String {
 
     let server = zero2prod::run(listener).expect("Failed to start server");
 
-    let _ = tokio::spawn(server);
+    tokio::spawn(server);
 
     format!("http://127.0.0.1:{port}")
 }
