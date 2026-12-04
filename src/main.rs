@@ -1,8 +1,8 @@
 use anyhow::Result;
 use std::net::TcpListener;
 
-use zero2prod::config::Config;
 use zero2prod::run;
+use zero2prod::{config::Config, telemetry};
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
@@ -11,8 +11,12 @@ async fn main() -> Result<(), anyhow::Error> {
         eprintln!("configuration invalid: {err}");
         std::process::exit(0);
     });
+    telemetry::init(config.env);
+    tracing::info!("{:?}", &config);
     let listener = TcpListener::bind(format!("{}:{}", config.ip_address, config.port))
         .expect("Can't bind listener");
+
+    tracing::info!("Starting server on {}:{}", config.ip_address, config.port);
 
     let _ = run(listener)?.await;
 

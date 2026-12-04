@@ -12,7 +12,19 @@ async fn check_health() {
     assert_eq!(response.content_length(), Some(0));
 }
 
-fn spawn_app() -> String {
+#[tokio::test]
+async fn check_header_request_id() {
+    let addr = spawn_app();
+
+    let client = reqwest::Client::new();
+
+    let response = client.get(format!("{addr}/health")).send().await.unwrap();
+
+    assert!(response.status().is_success());
+    assert!(response.headers().get("x-request-id").is_some());
+}
+
+pub fn spawn_app() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("Can't bind listener");
     let port = listener.local_addr().unwrap().port();
 
