@@ -30,10 +30,12 @@ impl Config {
     {
         let port = match get("PORT") {
             None => 8080,
-            Some(value) => value.parse().map_err(|_| ConfigError::Invalid {
-                name: "PORT",
-                value,
-            })?,
+            Some(value) => value
+                .parse()
+                .map_err(|_| ConfigError::Invalid {
+                    name: "PORT",
+                    value,
+                })?,
         };
         let ip_address = get("ADDRESS").ok_or(ConfigError::Missing("ADDRESS"))?;
         let database_url = get("DATABASE_URL").ok_or(ConfigError::Missing("DATABASE_URL"))?;

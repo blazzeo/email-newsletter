@@ -7,7 +7,10 @@ fn config_from(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
         .map(|(name, value)| (name.to_string(), value.to_string()))
         .collect();
 
-    Config::from_vars(|name| map.get(name).cloned())
+    Config::from_vars(|name| {
+        map.get(name)
+            .cloned()
+    })
 }
 
 #[test]

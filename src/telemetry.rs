@@ -8,6 +8,8 @@ pub fn init(env: AppEnv) {
     let builder = tracing_subscriber::fmt().with_env_filter(filter);
     match env {
         AppEnv::Development => builder.init(),
-        AppEnv::Production => builder.json().init(),
+        AppEnv::Production => builder
+            .json()
+            .init(),
     }
 }

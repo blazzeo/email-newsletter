@@ -1,0 +1,6 @@
+edition = "2024"
+
+fn_params_layout = "Vertical"
+fn_sigle_line = true
+tab_spaces = 4
+chain_width = 0
