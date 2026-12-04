@@ -1,10 +1,20 @@
+use anyhow::Result;
 use std::net::TcpListener;
 
+use zero2prod::config::Config;
 use zero2prod::run;
 
 #[tokio::main]
-async fn main() -> Result<(), std::io::Error> {
-    let listener = TcpListener::bind("127.0.0.1:8000").expect("Can't bind listener");
+async fn main() -> Result<(), anyhow::Error> {
+    dotenvy::dotenv()?;
+    let config = Config::from_env().unwrap_or_else(|err| {
+        eprintln!("configuration invalid: {err}");
+        std::process::exit(0);
+    });
+    let listener = TcpListener::bind(format!("{}:{}", config.ip_address, config.port))
+        .expect("Can't bind listener");
 
-    run(listener)?.await
+    let _ = run(listener)?.await;
+
+    Ok(())
 }

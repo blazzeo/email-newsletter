@@ -3,6 +3,8 @@ use std::net::TcpListener;
 use actix_web::dev::Server;
 use actix_web::{App, HttpResponse, HttpServer};
 
+pub mod config;
+
 async fn check_health() -> HttpResponse {
     HttpResponse::Ok().finish()
 }
