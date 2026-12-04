@@ -17,7 +17,7 @@ pub struct Config {
 
 #[derive(Debug, Error, PartialEq)]
 pub enum ConfigError {
-    #[error("Missing environment variable($0)")]
+    #[error("Missing environment variable {0}")]
     Missing(&'static str),
     #[error("Invalid value for {name}: {value}")]
     Invalid { name: &'static str, value: String },
