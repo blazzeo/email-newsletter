@@ -1,13 +1,12 @@
 use anyhow::Result;
 use std::net::TcpListener;
 
-use zero2prod::run;
-use zero2prod::{config::Config, telemetry};
+use zero2prod::{configuration::Config, startup, telemetry};
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
     dotenvy::dotenv()?;
-    let config = Config::from_env().unwrap_or_else(|err| {
+    let config = Config::load_configuration().unwrap_or_else(|err| {
         eprintln!("configuration invalid: {err}");
         std::process::exit(0);
     });
@@ -18,7 +17,7 @@ async fn main() -> Result<(), anyhow::Error> {
 
     tracing::info!("Starting server on {}:{}", config.ip_address, config.port);
 
-    let _ = run(listener)?.await;
+    let _ = startup::run(listener)?.await;
 
     Ok(())
 }

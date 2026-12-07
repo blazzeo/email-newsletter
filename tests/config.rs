@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use zero2prod::config::{self, Config, ConfigError};
+use zero2prod::configuration::{AppEnv, Config, ConfigError};
 
 fn config_from(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
     let map: HashMap<String, String> = vars
@@ -16,7 +16,11 @@ fn config_from(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
 #[test]
 fn check_valid_config() {
     let vars = [
-        ("DATABASE_URL", "postgres://localhost/test"),
+        ("DATABASE_HOST", "localhost"),
+        ("DATABASE_PORT", "5432"),
+        ("DATABASE_USERNAME", "super_user"),
+        ("DATABASE_PASSWORD", "super_password"),
+        ("DATABASE_NAME", "newsletter"),
         ("PORT", "3000"),
         ("APP_ENV", "production"),
         ("ADDRESS", "0.0.0.0"),
@@ -24,16 +28,49 @@ fn check_valid_config() {
 
     let config = config_from(&vars).unwrap();
 
+    assert_eq!(
+        config
+            .database_config
+            .database_name,
+        "newsletter"
+    );
+    assert_eq!(
+        config
+            .database_config
+            .port,
+        5432
+    );
+    assert_eq!(
+        config
+            .database_config
+            .host,
+        "localhost"
+    );
+    assert_eq!(
+        config
+            .database_config
+            .username,
+        "super_user"
+    );
+    assert_eq!(
+        config
+            .database_config
+            .password,
+        "super_password"
+    );
     assert_eq!(config.port, 3000);
-    assert_eq!(config.database_url, "postgres://localhost/test");
-    assert_eq!(config.env, config::AppEnv::Production);
+    assert_eq!(config.env, AppEnv::Production);
     assert_eq!(config.ip_address, "0.0.0.0");
 }
 
 #[test]
 fn check_invalid_env_mode() {
     let vars = [
-        ("DATABASE_URL", "postgres://localhost/test"),
+        ("DATABASE_HOST", "localhost"),
+        ("DATABASE_PORT", "5432"),
+        ("DATABASE_USERNAME", "super_user"),
+        ("DATABASE_PASSWORD", "super_password"),
+        ("DATABASE_NAME", "newsletter"),
         ("PORT", "3000"),
         ("APP_ENV", "prod"),
         ("ADDRESS", "0.0.0.0"),
@@ -51,8 +88,12 @@ fn check_invalid_env_mode() {
 }
 
 #[test]
-fn check_missing_db_url() {
+fn check_missing_db_host() {
     let vars = [
+        ("DATABASE_PORT", "5432"),
+        ("DATABASE_USERNAME", "super_user"),
+        ("DATABASE_PASSWORD", "super_password"),
+        ("DATABASE_NAME", "newsletter"),
         ("PORT", "3000"),
         ("APP_ENV", "production"),
         ("ADDRESS", "0.0.0.0"),
@@ -60,13 +101,17 @@ fn check_missing_db_url() {
 
     let config_err = config_from(&vars).unwrap_err();
 
-    assert_eq!(config_err, ConfigError::Missing("DATABASE_URL"));
+    assert_eq!(config_err, ConfigError::Missing("DATABASE_HOST"));
 }
 
 #[test]
 fn check_default_port() {
     let vars = [
-        ("DATABASE_URL", "postgres"),
+        ("DATABASE_HOST", "localhost"),
+        ("DATABASE_PORT", "5432"),
+        ("DATABASE_USERNAME", "super_user"),
+        ("DATABASE_PASSWORD", "super_password"),
+        ("DATABASE_NAME", "newsletter"),
         ("APP_ENV", "production"),
         ("ADDRESS", "0.0.0.0"),
     ];

@@ -1,6 +1,6 @@
 use tracing_subscriber::EnvFilter;
 
-use crate::config::AppEnv;
+use crate::configuration::AppEnv;
 
 pub fn init(env: AppEnv) {
     let filter = EnvFilter::try_from_default_env()

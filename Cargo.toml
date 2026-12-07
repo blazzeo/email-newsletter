@@ -1,7 +1,7 @@
 [package]
 name = "zero2prod"
 version = "0.1.0"
-authors = ["Ivan Brahanets blazzuka@gmail.com"]
+authors = ["Ivan Braganets blazzuka@gmail.com"]
 edition = "2024"
 
 [lib]
@@ -21,6 +21,12 @@ anyhow = "1.0.105"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 actix_tower = "0.1.4"
+config = "0.15"
+
+[dependencies.sqlx]
+version = "0.9.1"
+default-features = false
+features = ["chrono", "macros", "migrate", "postgres", "runtime-tokio", "tls-rustls", "uuid"]
 
 [dev-dependencies]
 reqwest = { version = "0.13.5" }

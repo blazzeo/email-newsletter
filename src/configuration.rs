@@ -8,10 +8,19 @@ pub enum AppEnv {
 }
 
 #[derive(Deserialize, Debug)]
+pub struct DatabaseConfig {
+    pub username: String,
+    pub password: String,
+    pub host: String,
+    pub port: u16,
+    pub database_name: String,
+}
+
+#[derive(Deserialize, Debug)]
 pub struct Config {
     pub port: u16,
     pub ip_address: String,
-    pub database_url: String,
+    pub database_config: DatabaseConfig,
     pub env: AppEnv,
 }
 
@@ -38,7 +47,6 @@ impl Config {
                 })?,
         };
         let ip_address = get("ADDRESS").ok_or(ConfigError::Missing("ADDRESS"))?;
-        let database_url = get("DATABASE_URL").ok_or(ConfigError::Missing("DATABASE_URL"))?;
         let env = match get("APP_ENV").as_deref() {
             None | Some("development") => AppEnv::Development,
             Some("production") => AppEnv::Production,
@@ -50,15 +58,49 @@ impl Config {
             }
         };
 
+        let db_host = get("DATABASE_HOST").ok_or(ConfigError::Missing("DATABASE_HOST"))?;
+        let db_port_str = get("DATABASE_PORT").ok_or(ConfigError::Missing("DATABASE_PORT"))?;
+
+        let db_port = db_port_str
+            .parse::<u16>()
+            .map_err(|_| ConfigError::Invalid {
+                name: "DATABASE_PORT",
+                value: db_port_str.to_string(),
+            })?;
+        let db_username =
+            get("DATABASE_USERNAME").ok_or(ConfigError::Missing("DATABASE_USERNAME"))?;
+        let db_password =
+            get("DATABASE_PASSWORD").ok_or(ConfigError::Missing("DATABASE_PASSWORD"))?;
+        let db_name = get("DATABASE_NAME").ok_or(ConfigError::Missing("DATABASE_NAME"))?;
+
+        let database_config = DatabaseConfig {
+            username: db_username,
+            password: db_password,
+            port: db_port,
+            host: db_host,
+            database_name: db_name,
+        };
+
         Ok(Self {
             port,
             ip_address,
-            database_url,
+            database_config,
             env,
         })
     }
 
     pub fn from_env() -> Result<Self, ConfigError> {
         Self::from_vars(|name| std::env::var(name).ok())
+    }
+
+    pub fn load_configuration() -> Result<Config, config::ConfigError> {
+        let settings = config::Config::builder()
+            .add_source(config::File::new(
+                "configuration.yaml",
+                config::FileFormat::Yaml,
+            ))
+            .build()?;
+
+        settings.try_deserialize::<Config>()
     }
 }
