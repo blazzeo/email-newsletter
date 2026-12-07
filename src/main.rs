@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::net::TcpListener;
 
-use zero2prod::{configuration::Config, startup, telemetry};
+use zero2prod::{configuration::Config, database, startup, telemetry};
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
@@ -15,9 +15,11 @@ async fn main() -> Result<(), anyhow::Error> {
     let listener = TcpListener::bind(format!("{}:{}", config.ip_address, config.port))
         .expect("Can't bind listener");
 
+    let pg_pool = database::init(config.database_config);
+
     tracing::info!("Starting server on {}:{}", config.ip_address, config.port);
 
-    let _ = startup::run(listener)?.await;
+    let _ = startup::run(listener, pg_pool)?.await;
 
     Ok(())
 }
