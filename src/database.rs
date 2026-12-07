@@ -1,1 +1,16 @@
-pub use sqlx;
+use crate::configuration::DatabaseConfig;
+use sqlx::{
+    self, PgPool,
+    postgres::{PgConnectOptions, PgPoolOptions},
+};
+
+pub fn init(config: DatabaseConfig) -> PgPool {
+    let connection_options = PgConnectOptions::new()
+        .host(&config.host)
+        .port(config.port)
+        .database(&config.database_name)
+        .username(&config.username)
+        .password(&config.password);
+
+    PgPoolOptions::new().connect_lazy_with(connection_options)
+}

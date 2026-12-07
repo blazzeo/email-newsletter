@@ -16,6 +16,15 @@ pub struct DatabaseConfig {
     pub database_name: String,
 }
 
+impl DatabaseConfig {
+    pub fn connection_string(&self) -> String {
+        format!(
+            "postgres://{}:{}@{}:{}/{}",
+            self.username, self.password, self.host, self.port, self.database_name
+        )
+    }
+}
+
 #[derive(Deserialize, Debug)]
 pub struct Config {
     pub port: u16,

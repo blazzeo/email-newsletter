@@ -1,5 +1,7 @@
 use std::net::TcpListener;
 
+use sqlx::{Connection, PgConnection};
+
 #[tokio::test]
 async fn check_health() {
     let addr = spawn_app();
@@ -42,6 +44,8 @@ async fn response_have_request_id() {
 #[tokio::test]
 async fn subscribe_returns_a_200_for_valid_form() {
     let addr = spawn_app();
+    connect_to_db().await;
+
     let client = reqwest::Client::new();
     let body = "name=Ivan%20Braganets&email=blazzuka%40gmail.com";
     let response = client
@@ -64,9 +68,10 @@ async fn subscribe_returns_a_200_for_valid_form() {
 #[tokio::test]
 async fn subscribe_returns_a_400_when_data_missing() {
     let addr = spawn_app();
-    let client = reqwest::Client::new();
+    connect_to_db().await;
 
     let test_cases = ["email=blazzuka%40gmail.com", "name=Ivan%20Braganets", ""];
+    let client = reqwest::Client::new();
 
     for invalid_body in test_cases {
         let response = client
@@ -95,4 +100,17 @@ fn spawn_app() -> String {
     let server = zero2prod::startup::run(listener).expect("Failed to start server");
     tokio::spawn(server);
     format!("http://127.0.0.1:{port}")
+}
+
+async fn connect_to_db() -> PgConnection {
+    let config =
+        zero2prod::configuration::Config::load_configuration().expect("Can't load configuration");
+
+    let db_url = config
+        .database_config
+        .connection_string();
+
+    PgConnection::connect(&db_url)
+        .await
+        .expect("Failed to connect to Database")
 }
