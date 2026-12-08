@@ -1,18 +1,18 @@
-use actix_web::{HttpRequest, HttpResponse, web};
+use actix_web::{HttpResponse, web};
 use chrono::Utc;
 use serde::Deserialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug)]
 pub struct FormData {
     name: String,
     email: String,
 }
 
 //  POST    /subscriptions
+#[tracing::instrument(skip(pg_connection))]
 pub async fn subscribe_user(
-    req: HttpRequest,
     form: actix_web::web::Form<FormData>,
     pg_connection: web::Data<PgPool>,
 ) -> HttpResponse {
@@ -31,15 +31,7 @@ pub async fn subscribe_user(
     {
         Ok(_) => HttpResponse::Ok().finish(),
         Err(e) => {
-            tracing::error!(
-                "req-id: {};\tError during insertion: {}",
-                req.headers()
-                    .get("x-request-id")
-                    .unwrap()
-                    .to_str()
-                    .unwrap(),
-                e
-            );
+            tracing::error!("Error during insertion: {}", e);
             HttpResponse::InternalServerError().finish()
         }
     }
