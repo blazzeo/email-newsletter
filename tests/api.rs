@@ -1,14 +1,18 @@
 use sqlx::PgPool;
 use std::net::TcpListener;
 
-#[tokio::test]
-async fn check_health() {
-    let pg_pool = connect_to_db().await;
-    let addr = spawn_app(pg_pool);
+struct TestApp {
+    address: String,
+    pg_pool: PgPool,
+}
+
+#[sqlx::test]
+async fn check_health(pg_pool: PgPool) {
+    let app = spawn_app(pg_pool);
 
     let client = reqwest::Client::new();
     let response = client
-        .get(format!("{addr}/health"))
+        .get(format!("{}/health", app.address))
         .send()
         .await
         .unwrap();
@@ -20,14 +24,13 @@ async fn check_health() {
     assert_eq!(response.content_length(), Some(0));
 }
 
-#[tokio::test]
-async fn response_have_request_id() {
-    let pg_pool = connect_to_db().await;
-    let addr = spawn_app(pg_pool);
+#[sqlx::test]
+async fn response_have_request_id(pg_pool: PgPool) {
+    let app = spawn_app(pg_pool);
 
     let client = reqwest::Client::new();
     let response = client
-        .get(format!("{addr}/health"))
+        .get(format!("{}/health", app.address))
         .send()
         .await
         .unwrap();
@@ -44,41 +47,50 @@ async fn response_have_request_id() {
     );
 }
 
-#[tokio::test]
-async fn subscribe_returns_a_200_for_valid_form() {
-    let pg_pool = connect_to_db().await;
-    let addr = spawn_app(pg_pool);
+#[sqlx::test]
+async fn subscribe_returns_a_200_for_valid_form(pg_pool: PgPool) {
+    let app = spawn_app(pg_pool);
 
     let client = reqwest::Client::new();
-    let body = "name=Ivan%20Braganets&email=blazzuka%40gmail.com";
+    let body = "name=Test%20User&email=john%40example.com";
     let response = client
-        .post(format!("{addr}/subscriptions"))
+        .post(format!("{}/subscriptions", app.address))
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(body)
         .send()
         .await
         .expect("Failed to execute request.");
 
-    dbg!(&response);
+    let saved = sqlx::query!(
+        "SELECT email, name from subscriptions WHERE name = $1",
+        "Test User"
+    )
+    .fetch_one(&app.pg_pool)
+    .await
+    .expect("Failed to fetch saved record");
 
     assert!(
         response
             .status()
-            .is_success()
+            .is_success(),
+        "expected 2xx, got {} — body was sent as: {}",
+        response.status(),
+        body
     );
+    assert_eq!(saved.name, "Test User");
+    assert_eq!(saved.email, "john@example.com")
 }
 
-#[tokio::test]
-async fn subscribe_returns_a_400_when_data_missing() {
-    let pg_pool = connect_to_db().await;
-    let addr = spawn_app(pg_pool);
+#[sqlx::test]
+async fn subscribe_returns_a_400_when_data_missing(pg_pool: PgPool) {
+    let app = spawn_app(pg_pool);
 
     let test_cases = ["email=blazzuka%40gmail.com", "name=Ivan%20Braganets", ""];
     let client = reqwest::Client::new();
 
     for invalid_body in test_cases {
         let response = client
-            .post(format!("{addr}/subscriptions"))
+            .post(format!("{}/subscriptions", app.address))
             .header("Content-Type", "application/x-www-form-urlencoded")
             .body(invalid_body)
             .send()
@@ -94,18 +106,24 @@ async fn subscribe_returns_a_400_when_data_missing() {
     }
 }
 
-fn spawn_app(pg_pool: PgPool) -> String {
+fn spawn_app(pg_pool: PgPool) -> TestApp {
     let listener = TcpListener::bind("127.0.0.1:0").expect("Can't bind listener");
     let port = listener
         .local_addr()
         .unwrap()
         .port();
-    let server = zero2prod::startup::run(listener, pg_pool).expect("Failed to start server");
+    let server =
+        zero2prod::startup::run(listener, pg_pool.clone()).expect("Failed to start server");
+
     tokio::spawn(server);
-    format!("http://127.0.0.1:{port}")
+
+    TestApp {
+        address: format!("http://127.0.0.1:{port}"),
+        pg_pool,
+    }
 }
 
-async fn connect_to_db() -> PgPool {
+async fn _connect_to_real_db() -> PgPool {
     let config =
         zero2prod::configuration::Config::load_configuration().expect("Can't load configuration");
 
