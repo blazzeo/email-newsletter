@@ -1,3 +1,4 @@
+use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -10,7 +11,7 @@ pub enum AppEnv {
 #[derive(Deserialize, Debug)]
 pub struct DatabaseConfig {
     pub username: String,
-    pub password: String,
+    pub password: SecretString,
     pub host: String,
     pub port: u16,
     pub database_name: String,
@@ -20,7 +21,12 @@ impl DatabaseConfig {
     pub fn connection_string(&self) -> String {
         format!(
             "postgres://{}:{}@{}:{}/{}",
-            self.username, self.password, self.host, self.port, self.database_name
+            self.username,
+            self.password
+                .expose_secret(),
+            self.host,
+            self.port,
+            self.database_name
         )
     }
 }
@@ -84,7 +90,7 @@ impl Config {
 
         let database_config = DatabaseConfig {
             username: db_username,
-            password: db_password,
+            password: SecretString::from(db_password),
             port: db_port,
             host: db_host,
             database_name: db_name,

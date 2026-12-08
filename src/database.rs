@@ -1,4 +1,5 @@
 use crate::configuration::DatabaseConfig;
+use secrecy::ExposeSecret;
 use sqlx::{
     self, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions},
@@ -10,7 +11,11 @@ pub fn init(config: DatabaseConfig) -> PgPool {
         .port(config.port)
         .database(&config.database_name)
         .username(&config.username)
-        .password(&config.password);
+        .password(
+            &config
+                .password
+                .expose_secret(),
+        );
 
     PgPoolOptions::new().connect_lazy_with(connection_options)
 }
