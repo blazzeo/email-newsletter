@@ -1,3 +1,4 @@
+use secrecy::ExposeSecret;
 use std::collections::HashMap;
 use zero2prod::configuration::{AppEnv, Config, ConfigError};
 
@@ -55,7 +56,8 @@ fn check_valid_config() {
     assert_eq!(
         config
             .database_config
-            .password,
+            .password
+            .expose_secret(),
         "super_password"
     );
     assert_eq!(config.port, 3000);

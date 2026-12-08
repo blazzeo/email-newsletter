@@ -12,7 +12,7 @@ pub fn init(config: DatabaseConfig) -> PgPool {
         .database(&config.database_name)
         .username(&config.username)
         .password(
-            &config
+            config
                 .password
                 .expose_secret(),
         );
