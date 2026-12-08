@@ -20,7 +20,7 @@ pub fn run(
             .route("/health", actix_web::web::get().to(routes::check_health))
             .route(
                 "/subscriptions",
-                actix_web::web::post().to(routes::subscribe_user),
+                actix_web::web::post().to(routes::subscribe),
             )
             .app_data(database_connection.clone())
     })
