@@ -55,11 +55,10 @@ docker run \
 	# Grant create db privileges to the app user
 	GRANT_QUERY="ALTER USER ${APP_USER} CREATEDB;"
 	docker exec -it "${CONTAINER_NAME}" psql -U "${SUPERUSER}" -c "${GRANT_QUERY}"
-
-	sqlx database create
 fi
 
 >&2 echo "Postgres is up and running on port ${DB_PORT}!"
 
+sqlx database create
 sqlx migrate run
 >&2 echo "Postgres has been migrated, ready to go!"

@@ -25,6 +25,7 @@ config = "0.15"
 uuid = "1.29.3"
 chrono = { version = "0.4.45", features = ["serde"] }
 secrecy = { version = "0.10.3", features = ["serde"] }
+regex = "1.13.2"
 
 [dependencies.sqlx]
 version = "0.9.1"
