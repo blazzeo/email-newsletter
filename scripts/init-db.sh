@@ -12,13 +12,16 @@ if ! [ -x "$(command -v sqlx)" ]; then
 fi
 
 # Check if a custom parameter has been set, otherwise use default values
-DB_PORT="${POSTGRES_PORT:=5432}"
-SUPERUSER="${SUPERUSER:=postgres}"
-SUPERUSER_PWD="${SUPERUSER_PWD:=password}"
+DB_PORT="${POSTGRES_PORT:-5432}"
+SUPERUSER="${SUPERUSER:-postgres}"
+SUPERUSER_PWD="${SUPERUSER_PWD:-password}"
 
-APP_USER="${APP_USER:=app}"
-APP_USER_PWD="${APP_USER_PWD:=secret}"
-APP_DB_NAME="${APP_DB_NAME:=newsletter}"
+APP_USER="${APP_USER:-user}"
+APP_USER_PWD="${APP_USER_PWD:-password}"
+APP_DB_NAME="${APP_DB_NAME:-newsletter}"
+
+DATABASE_URL=postgres://${APP_USER}:${APP_USER_PWD}@localhost:${DB_PORT}/${APP_DB_NAME}
+export DATABASE_URL
 
 if [[ -z "${SKIP_DOCKER}" ]]
 then
@@ -52,12 +55,11 @@ docker run \
 	# Grant create db privileges to the app user
 	GRANT_QUERY="ALTER USER ${APP_USER} CREATEDB;"
 	docker exec -it "${CONTAINER_NAME}" psql -U "${SUPERUSER}" -c "${GRANT_QUERY}"
+
+	sqlx database create
 fi
 
 >&2 echo "Postgres is up and running on port ${DB_PORT}!"
 
-DATABASE_URL=postgres://${APP_USER}:${APP_USER_PWD}@localhost:${DB_PORT}/${APP_DB_NAME}
-export DATABASE_URL
-sqlx database create
 sqlx migrate run
 >&2 echo "Postgres has been migrated, ready to go!"
