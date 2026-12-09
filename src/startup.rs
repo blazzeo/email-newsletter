@@ -11,7 +11,7 @@ pub fn run(
     listener: TcpListener,
     pg_pool: PgPool,
 ) -> Result<Server, std::io::Error> {
-    let database_connection = actix_web::web::Data::new(pg_pool);
+    let database_pool = actix_web::web::Data::new(pg_pool);
 
     let server = HttpServer::new(move || {
         App::new()
@@ -22,7 +22,7 @@ pub fn run(
                 "/subscriptions",
                 actix_web::web::post().to(routes::subscribe),
             )
-            .app_data(database_connection.clone())
+            .app_data(database_pool.clone())
     })
     .listen(listener)?
     .run();

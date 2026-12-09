@@ -1,11 +1,17 @@
 use actix_web::{HttpResponse, web};
 use chrono::Utc;
+use once_cell::sync::Lazy;
+use regex::Regex;
 use serde::Deserialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+static NAME_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[\w\s\-]+$").unwrap());
+static EMAIL_RE: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b").unwrap());
+
 #[derive(Deserialize, Debug)]
-pub struct FormData {
+pub struct SubscribeFormData {
     name: String,
     email: String,
 }
@@ -13,12 +19,26 @@ pub struct FormData {
 //  POST    /subscriptions
 #[tracing::instrument(name = "Add new subscriber", skip(pg_connection))]
 pub async fn subscribe(
-    form: actix_web::web::Form<FormData>,
+    form: actix_web::web::Form<SubscribeFormData>,
     pg_connection: web::Data<PgPool>,
 ) -> HttpResponse {
+    if !NAME_RE.is_match(&form.name) {
+        return HttpResponse::BadRequest().finish();
+    }
+    if !EMAIL_RE.is_match(&form.email) {
+        return HttpResponse::BadRequest().finish();
+    }
+
     match insert_subscriber(&pg_connection, &form.name, &form.email).await {
-        Ok(_) => HttpResponse::Ok(),
-        Err(_) => HttpResponse::InternalServerError(),
+        Ok(_) => HttpResponse::Created(),
+        Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
+            tracing::info!("Duplicate subscriber (email already exists)");
+            HttpResponse::Conflict() // 409
+        }
+        Err(e) => {
+            tracing::error!("Unexpected DB error: {e:?}");
+            HttpResponse::InternalServerError()
+        }
     }
     .finish()
 }

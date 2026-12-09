@@ -1,3 +1,4 @@
+use reqwest::StatusCode;
 use sqlx::PgPool;
 use std::net::TcpListener;
 
@@ -48,7 +49,7 @@ async fn response_have_request_id(pg_pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn subscribe_returns_a_200_for_valid_form(pg_pool: PgPool) {
+async fn subscribe_returns_201_for_valid_form(pg_pool: PgPool) {
     let app = spawn_app(pg_pool);
 
     let client = reqwest::Client::new();
@@ -61,14 +62,6 @@ async fn subscribe_returns_a_200_for_valid_form(pg_pool: PgPool) {
         .await
         .expect("Failed to execute request.");
 
-    let saved = sqlx::query!(
-        "SELECT email, name from subscriptions WHERE name = $1",
-        "Test User"
-    )
-    .fetch_one(&app.pg_pool)
-    .await
-    .expect("Failed to fetch saved record");
-
     assert!(
         response
             .status()
@@ -77,12 +70,21 @@ async fn subscribe_returns_a_200_for_valid_form(pg_pool: PgPool) {
         response.status(),
         body
     );
+
+    let saved = sqlx::query!(
+        "SELECT email, name FROM subscriptions WHERE name = $1",
+        "Test User"
+    )
+    .fetch_one(&app.pg_pool)
+    .await
+    .expect("Failed to fetch saved record");
+
     assert_eq!(saved.name, "Test User");
     assert_eq!(saved.email, "john@example.com")
 }
 
 #[sqlx::test]
-async fn subscribe_returns_a_400_when_data_missing(pg_pool: PgPool) {
+async fn subscribe_returns_400_when_data_missing(pg_pool: PgPool) {
     let app = spawn_app(pg_pool);
 
     let test_cases = ["email=blazzuka%40gmail.com", "name=Ivan%20Braganets", ""];
@@ -104,6 +106,88 @@ async fn subscribe_returns_a_400_when_data_missing(pg_pool: PgPool) {
                 .as_u16()
         );
     }
+}
+
+#[sqlx::test]
+async fn subscribe_returns_400_when_data_invalid(pg_pool: PgPool) {
+    let app = spawn_app(pg_pool);
+
+    let invalid_test_cases = [
+        "name=&email=test%40example.com",
+        "name=john&email=%40example.com",
+        "name=john&email= %40example.com",
+        "name=john&email=test%40example",
+    ];
+    let client = reqwest::Client::new();
+
+    for body in invalid_test_cases {
+        let response = client
+            .post(format!("{}/subscriptions", app.address))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(body)
+            .send()
+            .await
+            .expect("Failed to execute request.");
+
+        assert_eq!(
+            400,
+            response
+                .status()
+                .as_u16()
+        );
+    }
+}
+
+#[sqlx::test]
+async fn subscribe_returns_409_for_duplicate_form(pg_pool: PgPool) {
+    let app = spawn_app(pg_pool);
+
+    let client = reqwest::Client::new();
+    let body = "name=Test%20User&email=john%40example.com";
+
+    let response = client
+        .post(format!("{}/subscriptions", app.address))
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body)
+        .send()
+        .await
+        .expect("Failed to execute request.");
+
+    assert!(
+        response
+            .status()
+            .is_success(),
+        "expected 2xx, got {} — body was sent as: {}",
+        response.status(),
+        body
+    );
+
+    let saved = sqlx::query!(
+        "SELECT email, name FROM subscriptions WHERE name = $1",
+        "Test User"
+    )
+    .fetch_one(&app.pg_pool)
+    .await
+    .expect("Failed to fetch saved record");
+
+    assert_eq!(saved.name, "Test User");
+    assert_eq!(saved.email, "john@example.com");
+
+    let response = client
+        .post(format!("{}/subscriptions", app.address))
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body(body)
+        .send()
+        .await
+        .expect("Failed to execute request.");
+
+    assert_eq!(
+        response.status(),
+        StatusCode::CONFLICT,
+        "expected 409, got {} — body was sent as: {}",
+        response.status(),
+        body
+    );
 }
 
 fn spawn_app(pg_pool: PgPool) -> TestApp {
