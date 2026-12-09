@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT email, name from subscriptions WHERE name = $1",
+  "query": "SELECT email, name FROM subscriptions WHERE name = $1",
   "describe": {
     "columns": [
       {
@@ -36,5 +36,5 @@
       false
     ]
   },
-  "hash": "44b2393ade35bfe57432394e6c1d5dd6ce7cbfc6b20d28e81a470bb55ae88064"
+  "hash": "8f4c0a5f22af7518029d8e80a26bfa1da843c3ea7f8a03fbcf47262acb6f6ce4"
 }
