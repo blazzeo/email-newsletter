@@ -1,144 +1,167 @@
 use secrecy::ExposeSecret;
-use std::collections::HashMap;
-use zero2prod::configuration::{AppEnv, Config, ConfigError};
-
-fn config_from(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
-    let map: HashMap<String, String> = vars
-        .iter()
-        .map(|(name, value)| (name.to_string(), value.to_string()))
-        .collect();
-
-    Config::from_vars(|name| {
-        map.get(name)
-            .cloned()
-    })
-}
+use zero2prod::configuration::{AppEnv, Config};
 
 #[test]
-fn check_valid_config() {
-    let vars = [
-        ("DATABASE_HOST", "localhost"),
-        ("DATABASE_PORT", "5432"),
-        ("DATABASE_USERNAME", "super_user"),
-        ("DATABASE_PASSWORD", "super_password"),
-        ("DATABASE_NAME", "newsletter"),
-        ("PORT", "3000"),
-        ("APP_ENV", "production"),
-        ("ADDRESS", "0.0.0.0"),
-    ];
+fn check_valid_env_config() {
+    temp_env::with_vars(
+        [
+            ("APPLICATION__PORT", Some("8080")),
+            ("APPLICATION__HOST", Some("localhost")),
+            ("APPLICATION__ENV", Some("Production")),
+            ("DATABASE__HOST", Some("localhost")),
+            ("DATABASE__PORT", Some("5432")),
+            ("DATABASE__USERNAME", Some("super_user")),
+            ("DATABASE__PASSWORD", Some("super_password")),
+            ("DATABASE__NAME", Some("newsletter")),
+        ],
+        || {
+            let settings = config::Config::builder()
+                .add_source(config::Environment::default().separator("__"))
+                .build()
+                .expect("Failed to create config");
 
-    let config = config_from(&vars).unwrap();
+            let config = Config::from_settings(settings);
 
-    assert_eq!(
-        config
-            .database
-            .database_name,
-        "newsletter"
-    );
-    assert_eq!(
-        config
-            .database
-            .port,
-        5432
-    );
-    assert_eq!(
-        config
-            .database
-            .host,
-        "localhost"
-    );
-    assert_eq!(
-        config
-            .database
-            .username,
-        "super_user"
-    );
-    assert_eq!(
-        config
-            .database
-            .password
-            .expose_secret(),
-        "super_password"
-    );
-    assert_eq!(
-        config
-            .application
-            .port,
-        3000
-    );
-    assert_eq!(
-        config
-            .application
-            .env,
-        AppEnv::Production
-    );
-    assert_eq!(
-        config
-            .application
-            .host,
-        "0.0.0.0"
+            dbg!(&config);
+
+            let config = config.unwrap();
+
+            assert_eq!(
+                config
+                    .database
+                    .name,
+                "newsletter"
+            );
+            assert_eq!(
+                config
+                    .database
+                    .port,
+                5432
+            );
+            assert_eq!(
+                config
+                    .database
+                    .host,
+                "localhost"
+            );
+            assert_eq!(
+                config
+                    .database
+                    .username,
+                "super_user"
+            );
+            assert_eq!(
+                config
+                    .database
+                    .password
+                    .expose_secret(),
+                "super_password"
+            );
+            assert_eq!(
+                config
+                    .application
+                    .port,
+                8080
+            );
+            assert_eq!(
+                config
+                    .application
+                    .env,
+                AppEnv::Production
+            );
+            assert_eq!(
+                config
+                    .application
+                    .host,
+                "localhost"
+            );
+        },
     );
 }
 
 #[test]
 fn check_invalid_env_mode() {
-    let vars = [
-        ("DATABASE_HOST", "localhost"),
-        ("DATABASE_PORT", "5432"),
-        ("DATABASE_USERNAME", "super_user"),
-        ("DATABASE_PASSWORD", "super_password"),
-        ("DATABASE_NAME", "newsletter"),
-        ("PORT", "3000"),
-        ("APP_ENV", "prod"),
-        ("ADDRESS", "0.0.0.0"),
-    ];
+    temp_env::with_vars(
+        [
+            ("APPLICATION__PORT", Some("8080")),
+            ("APPLICATION__HOST", Some("localhost")),
+            ("APPLICATION__ENV", Some("Prod")),
+            ("DATABASE__HOST", Some("localhost")),
+            ("DATABASE__PORT", Some("5432")),
+            ("DATABASE__USERNAME", Some("super_user")),
+            ("DATABASE__PASSWORD", Some("super_password")),
+            ("DATABASE__NAME", Some("newsletter")),
+        ],
+        || {
+            let settings = config::Config::builder()
+                .add_source(config::Environment::default().separator("__"))
+                .build()
+                .expect("Failed to create config");
 
-    let config_err = config_from(&vars).unwrap_err();
+            let config = Config::from_settings(settings);
 
-    assert_eq!(
-        config_err,
-        ConfigError::Invalid {
-            name: "APP_ENV",
-            value: "prod".to_string()
-        }
+            assert!(config.is_err());
+        },
     );
 }
 
 #[test]
 fn check_missing_db_host() {
-    let vars = [
-        ("DATABASE_PORT", "5432"),
-        ("DATABASE_USERNAME", "super_user"),
-        ("DATABASE_PASSWORD", "super_password"),
-        ("DATABASE_NAME", "newsletter"),
-        ("PORT", "3000"),
-        ("APP_ENV", "production"),
-        ("ADDRESS", "0.0.0.0"),
-    ];
+    temp_env::with_vars(
+        [
+            ("APPLICATION__PORT", Some("8080")),
+            ("APPLICATION__HOST", Some("localhost")),
+            ("APPLICATION__ENV", Some("Production")),
+            ("DATABASE__PORT", Some("5432")),
+            ("DATABASE__USERNAME", Some("super_user")),
+            ("DATABASE__PASSWORD", Some("super_password")),
+            ("DATABASE__NAME", Some("newsletter")),
+        ],
+        || {
+            let settings = config::Config::builder()
+                .add_source(config::Environment::default().separator("__"))
+                .build()
+                .expect("Failed to create config");
 
-    let config_err = config_from(&vars).unwrap_err();
+            let config_err = Config::from_settings(settings);
 
-    assert_eq!(config_err, ConfigError::Missing("DATABASE_HOST"));
+            dbg!(&config_err);
+
+            assert!(config_err.is_err());
+        },
+    );
 }
 
 #[test]
 fn check_default_port() {
-    let vars = [
-        ("DATABASE_HOST", "localhost"),
-        ("DATABASE_PORT", "5432"),
-        ("DATABASE_USERNAME", "super_user"),
-        ("DATABASE_PASSWORD", "super_password"),
-        ("DATABASE_NAME", "newsletter"),
-        ("APP_ENV", "production"),
-        ("ADDRESS", "0.0.0.0"),
-    ];
+    temp_env::with_vars(
+        [
+            ("APPLICATION__HOST", Some("localhost")),
+            ("APPLICATION__ENV", Some("Production")),
+            ("DATABASE__HOST", Some("localhost")),
+            ("DATABASE__PORT", Some("5432")),
+            ("DATABASE__USERNAME", Some("super_user")),
+            ("DATABASE__PASSWORD", Some("super_password")),
+            ("DATABASE__NAME", Some("newsletter")),
+        ],
+        || {
+            let settings = config::Config::builder()
+                .add_source(config::Environment::default().separator("__"))
+                .build()
+                .expect("Failed to create config");
 
-    let config = config_from(&vars).unwrap();
+            let config = Config::from_settings(settings);
 
-    assert_eq!(
-        config
-            .application
-            .port,
-        8080
+            dbg!(&config);
+
+            let config = config.unwrap();
+
+            assert_eq!(
+                config
+                    .application
+                    .port,
+                8080
+            );
+        },
     );
 }

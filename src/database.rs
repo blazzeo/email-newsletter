@@ -9,7 +9,7 @@ pub fn init(config: DatabaseConfig) -> PgPool {
     let connection_options = PgConnectOptions::new()
         .host(&config.host)
         .port(config.port)
-        .database(&config.database_name)
+        .database(&config.name)
         .username(&config.username)
         .password(
             config

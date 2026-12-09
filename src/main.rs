@@ -7,7 +7,7 @@ use zero2prod::{configuration::Config, database, startup, telemetry};
 async fn main() -> Result<(), anyhow::Error> {
     dotenvy::dotenv().ok();
 
-    let config = Config::load_configuration().with_context(|| "Configuration is invalid")?;
+    let config = Config::load().with_context(|| "Configuration is invalid")?;
 
     telemetry::init(
         config

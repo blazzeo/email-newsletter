@@ -33,3 +33,4 @@ features = ["chrono", "macros", "migrate", "postgres", "runtime-tokio", "tls-rus
 
 [dev-dependencies]
 reqwest = { version = "0.13.5" }
+temp-env = "0.3"

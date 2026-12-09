@@ -4,7 +4,7 @@ application:
   env: Development
 
 database: 
-  database_name: "newsletter"
+  name: "newsletter"
   username: "postgres"
   password: "password"
   host: "postgres"
