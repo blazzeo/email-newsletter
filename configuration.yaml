@@ -1,10 +1,11 @@
-database_config: {
-  database_name: "newsletter",
-  username: "postgres",
-  password: "password",
-  host: "127.0.0.1",
+application:
+  host: 0.0.0.0
+  port: 8080
+  env: Development
+
+database: 
+  database_name: "newsletter"
+  username: "postgres"
+  password: "password"
+  host: "postgres"
   port: 5432
-}
-ip_address: 0.0.0.0
-port: 3000
-env: Development

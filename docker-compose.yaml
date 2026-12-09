@@ -1,0 +1,45 @@
+version: '3'
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: app-postgres
+    environment:
+        POSTGRES_DB: newsletter
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    networks:
+        - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d newsletter"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: app
+    environment:
+        ADDRESS: 0.0.0.0
+        PORT: 8080
+        APP_ENV: Development
+        DATABASE_NAME: newsletter
+        DATABASE_USERNAME: postgres
+        DATABASE_PASSWORD: password
+        DATABASE_HOST: postgres
+        DATABASE_PORT: 5432
+    ports:
+      - "8080:8080"
+    networks: 
+      - app_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  app_network:
+    driver: bridge

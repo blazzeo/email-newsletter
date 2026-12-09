@@ -127,5 +127,5 @@ async fn _connect_to_real_db() -> PgPool {
     let config =
         zero2prod::configuration::Config::load_configuration().expect("Can't load configuration");
 
-    zero2prod::database::init(config.database_config)
+    zero2prod::database::init(config.database)
 }

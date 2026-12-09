@@ -31,38 +31,53 @@ fn check_valid_config() {
 
     assert_eq!(
         config
-            .database_config
+            .database
             .database_name,
         "newsletter"
     );
     assert_eq!(
         config
-            .database_config
+            .database
             .port,
         5432
     );
     assert_eq!(
         config
-            .database_config
+            .database
             .host,
         "localhost"
     );
     assert_eq!(
         config
-            .database_config
+            .database
             .username,
         "super_user"
     );
     assert_eq!(
         config
-            .database_config
+            .database
             .password
             .expose_secret(),
         "super_password"
     );
-    assert_eq!(config.port, 3000);
-    assert_eq!(config.env, AppEnv::Production);
-    assert_eq!(config.ip_address, "0.0.0.0");
+    assert_eq!(
+        config
+            .application
+            .port,
+        3000
+    );
+    assert_eq!(
+        config
+            .application
+            .env,
+        AppEnv::Production
+    );
+    assert_eq!(
+        config
+            .application
+            .host,
+        "0.0.0.0"
+    );
 }
 
 #[test]
@@ -120,5 +135,10 @@ fn check_default_port() {
 
     let config = config_from(&vars).unwrap();
 
-    assert_eq!(config.port, 8080);
+    assert_eq!(
+        config
+            .application
+            .port,
+        8080
+    );
 }

@@ -17,6 +17,13 @@ pub struct DatabaseConfig {
     pub database_name: String,
 }
 
+#[derive(Deserialize, Debug)]
+pub struct ApplicationConfig {
+    pub port: u16,
+    pub host: String,
+    pub env: AppEnv,
+}
+
 impl DatabaseConfig {
     pub fn connection_string(&self) -> String {
         format!(
@@ -33,10 +40,8 @@ impl DatabaseConfig {
 
 #[derive(Deserialize, Debug)]
 pub struct Config {
-    pub port: u16,
-    pub ip_address: String,
-    pub database_config: DatabaseConfig,
-    pub env: AppEnv,
+    pub database: DatabaseConfig,
+    pub application: ApplicationConfig,
 }
 
 #[derive(Debug, Error, PartialEq)]
@@ -52,7 +57,7 @@ impl Config {
     where
         F: Fn(&str) -> Option<String>,
     {
-        let port = match get("PORT") {
+        let app_port = match get("PORT") {
             None => 8080,
             Some(value) => value
                 .parse()
@@ -61,8 +66,8 @@ impl Config {
                     value,
                 })?,
         };
-        let ip_address = get("ADDRESS").ok_or(ConfigError::Missing("ADDRESS"))?;
-        let env = match get("APP_ENV").as_deref() {
+        let app_host = get("ADDRESS").ok_or(ConfigError::Missing("ADDRESS"))?;
+        let app_env = match get("APP_ENV").as_deref() {
             None | Some("development") => AppEnv::Development,
             Some("production") => AppEnv::Production,
             Some(other) => {
@@ -75,7 +80,6 @@ impl Config {
 
         let db_host = get("DATABASE_HOST").ok_or(ConfigError::Missing("DATABASE_HOST"))?;
         let db_port_str = get("DATABASE_PORT").ok_or(ConfigError::Missing("DATABASE_PORT"))?;
-
         let db_port = db_port_str
             .parse::<u16>()
             .map_err(|_| ConfigError::Invalid {
@@ -88,6 +92,11 @@ impl Config {
             get("DATABASE_PASSWORD").ok_or(ConfigError::Missing("DATABASE_PASSWORD"))?;
         let db_name = get("DATABASE_NAME").ok_or(ConfigError::Missing("DATABASE_NAME"))?;
 
+        let application_config = ApplicationConfig {
+            port: app_port,
+            host: app_host,
+            env: app_env,
+        };
         let database_config = DatabaseConfig {
             username: db_username,
             password: SecretString::from(db_password),
@@ -97,10 +106,8 @@ impl Config {
         };
 
         Ok(Self {
-            port,
-            ip_address,
-            database_config,
-            env,
+            application: application_config,
+            database: database_config,
         })
     }
 
