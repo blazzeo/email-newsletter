@@ -1,6 +1,5 @@
 use anyhow::{Context, Result};
 use std::net::TcpListener;
-
 use zero2prod::{configuration::Config, database, startup, telemetry};
 
 #[tokio::main]

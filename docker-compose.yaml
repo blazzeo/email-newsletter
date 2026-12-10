@@ -3,15 +3,15 @@ services:
     image: postgres:17
     container_name: app-postgres
     environment:
-        POSTGRES_DB: newsletter
-        POSTGRES_USER: user
-        POSTGRES_PASSWORD: password
+        POSTGRES_DB: ${DATABASE__NAME}
+        POSTGRES_USER: ${DATABASE__USERNAME}
+        POSTGRES_PASSWORD: ${DATABASE__PASSWORD}
     ports:
       - "5433:5432"
     networks:
         - app_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d newsletter"]
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE__USERNAME} -d ${DATABASE__NAME}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,7 +22,7 @@ services:
       dockerfile: migrator.Dockerfile
     container_name: postgres-migrator
     environment:
-      DATABASE_URL: postgresql://user:password@postgres:5432/newsletter
+      DATABASE_URL: postgresql://${DATABASE__USERNAME}:${DATABASE__PASSWORD}@postgres:${DATABASE__PORT}/${DATABASE__NAME}
     networks:
         - app_network
     depends_on:
@@ -39,11 +39,11 @@ services:
         APPLICATION__HOST: 0.0.0.0
         APPLICATION__PORT: 8080
         APPLICATION__ENV: Development
-        DATABASE__NAME: newsletter
-        DATABASE__USERNAME: user
-        DATABASE__PASSWORD: password
-        DATABASE__HOST: postgres
-        DATABASE__PORT: 5432
+        DATABASE__NAME: ${DATABASE__NAME}
+        DATABASE__USERNAME: ${DATABASE__USERNAME}
+        DATABASE__PASSWORD: ${DATABASE__PASSWORD}
+        DATABASE__HOST: ${DATABASE__HOST}
+        DATABASE__PORT: ${DATABASE__PORT}
     ports:
       - "8080:8080"
     networks: 
@@ -52,6 +52,28 @@ services:
       migrator:
         condition: service_completed_successfully
 
+  redis:
+    image: redis:latest
+    container_name: app-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS__PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS__PASSWORD}
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS__PASSWORD} ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
 networks:
   app_network:
     driver: bridge
+
+volumes:
+  redis_data:

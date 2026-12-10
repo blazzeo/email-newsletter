@@ -1,11 +1,9 @@
-use std::net::TcpListener;
-
+use crate::routes;
 use actix_tower::middleware::{RequestId, TracingMiddleware};
 use actix_web::dev::Server;
 use actix_web::{App, HttpServer};
 use sqlx::PgPool;
-
-use crate::routes;
+use std::net::TcpListener;
 
 pub fn run(
     listener: TcpListener,
