@@ -1,3 +1,4 @@
+use actix_web::dev::ServerHandle;
 use reqwest::StatusCode;
 use sqlx::PgPool;
 use std::net::TcpListener;
@@ -5,6 +6,15 @@ use std::net::TcpListener;
 struct TestApp {
     address: String,
     pg_pool: PgPool,
+    server_handler: ServerHandle,
+}
+
+impl TestApp {
+    pub async fn stop(self) {
+        self.server_handler
+            .stop(true)
+            .await
+    }
 }
 
 #[sqlx::test]
@@ -23,6 +33,9 @@ async fn check_health(pg_pool: PgPool) {
             .is_success()
     );
     assert_eq!(response.content_length(), Some(0));
+
+    app.stop()
+        .await;
 }
 
 #[sqlx::test]
@@ -46,6 +59,9 @@ async fn response_have_request_id(pg_pool: PgPool) {
             .get("x-request-id")
             .is_some()
     );
+
+    app.stop()
+        .await;
 }
 
 #[sqlx::test]
@@ -80,7 +96,10 @@ async fn subscribe_returns_201_for_valid_form(pg_pool: PgPool) {
     .expect("Failed to fetch saved record");
 
     assert_eq!(saved.name, "Test User");
-    assert_eq!(saved.email, "john@example.com")
+    assert_eq!(saved.email, "john@example.com");
+
+    app.stop()
+        .await;
 }
 
 #[sqlx::test]
@@ -106,6 +125,9 @@ async fn subscribe_returns_400_when_data_missing(pg_pool: PgPool) {
                 .as_u16()
         );
     }
+
+    app.stop()
+        .await;
 }
 
 #[sqlx::test]
@@ -136,6 +158,9 @@ async fn subscribe_returns_400_when_data_invalid(pg_pool: PgPool) {
                 .as_u16()
         );
     }
+
+    app.stop()
+        .await;
 }
 
 #[sqlx::test]
@@ -188,6 +213,34 @@ async fn subscribe_returns_409_for_duplicate_form(pg_pool: PgPool) {
         response.status(),
         body
     );
+
+    app.stop()
+        .await;
+}
+
+#[sqlx::test]
+async fn check_rate_limiter_blocks_6_requests(pg_pool: PgPool) {
+    let app = spawn_app(pg_pool);
+    let client = reqwest::Client::new();
+
+    for req_id in 0..=5 {
+        dbg!(req_id);
+
+        let response = client
+            .get(format!("{}/health", app.address))
+            .send()
+            .await
+            .unwrap();
+
+        match req_id {
+            0..=4 => assert_eq!(response.status(), StatusCode::OK),
+            5 => assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS),
+            _ => panic!("UB"),
+        }
+    }
+
+    app.stop()
+        .await;
 }
 
 fn spawn_app(pg_pool: PgPool) -> TestApp {
@@ -196,14 +249,18 @@ fn spawn_app(pg_pool: PgPool) -> TestApp {
         .local_addr()
         .unwrap()
         .port();
+
     let server =
         zero2prod::startup::run(listener, pg_pool.clone()).expect("Failed to start server");
+
+    let server_handler = server.handle();
 
     tokio::spawn(server);
 
     TestApp {
         address: format!("http://127.0.0.1:{port}"),
         pg_pool,
+        server_handler,
     }
 }
 

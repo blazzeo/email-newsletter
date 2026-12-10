@@ -1,5 +1,5 @@
 use crate::routes;
-use actix_tower::middleware::{RequestId, TracingMiddleware};
+use actix_tower::middleware::{RateLimit, RequestId, TracingMiddleware};
 use actix_web::dev::Server;
 use actix_web::{App, HttpServer};
 use sqlx::PgPool;
@@ -15,6 +15,7 @@ pub fn run(
         App::new()
             .wrap(TracingMiddleware::default())
             .wrap(RequestId::new())
+            .wrap(RateLimit::new(5, std::time::Duration::from_secs(60)))
             .route("/health", actix_web::web::get().to(routes::check_health))
             .route(
                 "/subscriptions",
