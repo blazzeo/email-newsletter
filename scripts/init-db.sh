@@ -16,7 +16,7 @@ DB_PORT="${POSTGRES_PORT:-5432}"
 SUPERUSER="${SUPERUSER:-postgres}"
 SUPERUSER_PWD="${SUPERUSER_PWD:-password}"
 
-APP_USER="${APP_USER:-user}"
+APP_USER="${APP_USER:-newsletter_user}"
 APP_USER_PWD="${APP_USER_PWD:-password}"
 APP_DB_NAME="${APP_DB_NAME:-newsletter}"
 

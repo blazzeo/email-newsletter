@@ -34,9 +34,17 @@ pub struct DatabaseConfig {
 }
 
 #[derive(Deserialize, Debug)]
+pub struct RedisConfig {
+    pub host: String,
+    pub port: u16,
+    pub password: SecretString,
+}
+
+#[derive(Deserialize, Debug)]
 pub struct Config {
     pub database: DatabaseConfig,
     pub application: ApplicationConfig,
+    pub redis: RedisConfig,
 }
 
 impl Config {

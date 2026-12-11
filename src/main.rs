@@ -1,12 +1,12 @@
 use anyhow::{Context, Result};
 use std::net::TcpListener;
-use zero2prod::{configuration::Config, database, startup, telemetry};
+use zero2prod::{configuration, database, startup, telemetry};
 
 #[tokio::main]
 async fn main() -> Result<(), anyhow::Error> {
     dotenvy::dotenv().ok();
 
-    let config = Config::load().with_context(|| "Configuration is invalid")?;
+    let config = configuration::Config::load().with_context(|| "Configuration is invalid")?;
 
     telemetry::init(
         config

@@ -4,3 +4,4 @@ target/
 .env
 .env.*
 .DS_Store
+configuration.yaml

@@ -19,7 +19,7 @@ impl TestApp {
 
 #[sqlx::test]
 async fn check_health(pg_pool: PgPool) {
-    let app = spawn_app(pg_pool);
+    let app = spawn_app(pg_pool).await;
 
     let client = reqwest::Client::new();
     let response = client
@@ -40,7 +40,7 @@ async fn check_health(pg_pool: PgPool) {
 
 #[sqlx::test]
 async fn response_have_request_id(pg_pool: PgPool) {
-    let app = spawn_app(pg_pool);
+    let app = spawn_app(pg_pool).await;
 
     let client = reqwest::Client::new();
     let response = client
@@ -66,7 +66,7 @@ async fn response_have_request_id(pg_pool: PgPool) {
 
 #[sqlx::test]
 async fn subscribe_returns_201_for_valid_form(pg_pool: PgPool) {
-    let app = spawn_app(pg_pool);
+    let app = spawn_app(pg_pool).await;
 
     let client = reqwest::Client::new();
     let body = "name=Test%20User&email=john%40example.com";
@@ -104,7 +104,7 @@ async fn subscribe_returns_201_for_valid_form(pg_pool: PgPool) {
 
 #[sqlx::test]
 async fn subscribe_returns_400_when_data_missing(pg_pool: PgPool) {
-    let app = spawn_app(pg_pool);
+    let app = spawn_app(pg_pool).await;
 
     let test_cases = ["email=blazzuka%40gmail.com", "name=Ivan%20Braganets", ""];
     let client = reqwest::Client::new();
@@ -119,10 +119,10 @@ async fn subscribe_returns_400_when_data_missing(pg_pool: PgPool) {
             .expect("Failed to execute request.");
 
         assert_eq!(
-            400,
             response
                 .status()
-                .as_u16()
+                .as_u16(),
+            StatusCode::BAD_REQUEST
         );
     }
 
@@ -132,7 +132,7 @@ async fn subscribe_returns_400_when_data_missing(pg_pool: PgPool) {
 
 #[sqlx::test]
 async fn subscribe_returns_400_when_data_invalid(pg_pool: PgPool) {
-    let app = spawn_app(pg_pool);
+    let app = spawn_app(pg_pool).await;
 
     let invalid_test_cases = [
         "name=&email=test%40example.com",
@@ -165,7 +165,7 @@ async fn subscribe_returns_400_when_data_invalid(pg_pool: PgPool) {
 
 #[sqlx::test]
 async fn subscribe_returns_409_for_duplicate_form(pg_pool: PgPool) {
-    let app = spawn_app(pg_pool);
+    let app = spawn_app(pg_pool).await;
 
     let client = reqwest::Client::new();
     let body = "name=Test%20User&email=john%40example.com";
@@ -220,21 +220,41 @@ async fn subscribe_returns_409_for_duplicate_form(pg_pool: PgPool) {
 
 #[sqlx::test]
 async fn check_rate_limiter_blocks_6_requests(pg_pool: PgPool) {
-    let app = spawn_app(pg_pool);
+    let app = spawn_app(pg_pool).await;
     let client = reqwest::Client::new();
 
     for req_id in 0..=5 {
-        dbg!(req_id);
+        let body = "name=Test%20User&email=john%40example.com";
 
         let response = client
-            .get(format!("{}/health", app.address))
+            .post(format!("{}/subscriptions", app.address))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(body)
             .send()
             .await
-            .unwrap();
+            .expect("Failed to execute request.");
+
+        dbg!(response.status());
 
         match req_id {
-            0..=4 => assert_eq!(response.status(), StatusCode::OK),
-            5 => assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS),
+            0 => assert_eq!(
+                response.status(),
+                StatusCode::CREATED,
+                "Expected CREATED got {}",
+                response.status()
+            ),
+            1..=4 => assert_eq!(
+                response.status(),
+                StatusCode::CONFLICT,
+                "Expected CONFLICT got {}",
+                response.status()
+            ),
+            5 => assert_eq!(
+                response.status(),
+                StatusCode::TOO_MANY_REQUESTS,
+                "Expected CONFLICT got {}",
+                response.status()
+            ),
             _ => panic!("UB"),
         }
     }
@@ -243,7 +263,7 @@ async fn check_rate_limiter_blocks_6_requests(pg_pool: PgPool) {
         .await;
 }
 
-fn spawn_app(pg_pool: PgPool) -> TestApp {
+async fn spawn_app(pg_pool: PgPool) -> TestApp {
     let listener = TcpListener::bind("127.0.0.1:0").expect("Can't bind listener");
     let port = listener
         .local_addr()
@@ -262,10 +282,4 @@ fn spawn_app(pg_pool: PgPool) -> TestApp {
         pg_pool,
         server_handler,
     }
-}
-
-async fn _connect_to_real_db() -> PgPool {
-    let config = zero2prod::configuration::Config::load().expect("Can't load configuration");
-
-    zero2prod::database::init(config.database)
 }

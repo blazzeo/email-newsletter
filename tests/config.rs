@@ -13,6 +13,9 @@ fn check_valid_env_config() {
             ("DATABASE__USERNAME", Some("super_user")),
             ("DATABASE__PASSWORD", Some("super_password")),
             ("DATABASE__NAME", Some("newsletter")),
+            ("REDIS__HOST", Some("localhost")),
+            ("REDIS__PORT", Some("6379")),
+            ("REDIS__PASSWORD", Some("some_password")),
         ],
         || {
             let settings = config::Config::builder()
@@ -91,6 +94,9 @@ fn check_invalid_env_mode() {
             ("DATABASE__USERNAME", Some("super_user")),
             ("DATABASE__PASSWORD", Some("super_password")),
             ("DATABASE__NAME", Some("newsletter")),
+            ("REDIS__HOST", Some("localhost")),
+            ("REDIS__PORT", Some("6379")),
+            ("REDIS__PASSWORD", Some("some_password")),
         ],
         || {
             let settings = config::Config::builder()
@@ -116,6 +122,9 @@ fn check_missing_db_host() {
             ("DATABASE__USERNAME", Some("super_user")),
             ("DATABASE__PASSWORD", Some("super_password")),
             ("DATABASE__NAME", Some("newsletter")),
+            ("REDIS__HOST", Some("localhost")),
+            ("REDIS__PORT", Some("6379")),
+            ("REDIS__PASSWORD", Some("some_password")),
         ],
         || {
             let settings = config::Config::builder()
@@ -143,6 +152,9 @@ fn check_default_port() {
             ("DATABASE__USERNAME", Some("super_user")),
             ("DATABASE__PASSWORD", Some("super_password")),
             ("DATABASE__NAME", Some("newsletter")),
+            ("REDIS__HOST", Some("localhost")),
+            ("REDIS__PORT", Some("6379")),
+            ("REDIS__PASSWORD", Some("some_password")),
         ],
         || {
             let settings = config::Config::builder()

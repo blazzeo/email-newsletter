@@ -10,6 +10,8 @@ services:
       - "5433:5432"
     networks:
         - app_network
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE__USERNAME} -d ${DATABASE__NAME}"]
       interval: 5s
@@ -22,7 +24,7 @@ services:
       dockerfile: migrator.Dockerfile
     container_name: postgres-migrator
     environment:
-      DATABASE_URL: postgresql://${DATABASE__USERNAME}:${DATABASE__PASSWORD}@postgres:${DATABASE__PORT}/${DATABASE__NAME}
+        DATABASE_URL: postgresql://${DATABASE__USERNAME}:${DATABASE__PASSWORD}@postgres:5432/${DATABASE__NAME}
     networks:
         - app_network
     depends_on:
@@ -42,8 +44,11 @@ services:
         DATABASE__NAME: ${DATABASE__NAME}
         DATABASE__USERNAME: ${DATABASE__USERNAME}
         DATABASE__PASSWORD: ${DATABASE__PASSWORD}
-        DATABASE__HOST: ${DATABASE__HOST}
-        DATABASE__PORT: ${DATABASE__PORT}
+        DATABASE__HOST: postgres
+        DATABASE__PORT: 5432
+        REDIS__HOST: redis
+        REDIS__PORT: 6379
+        REDIS__PASSWORD: ${REDIS__PASSWORD}
     ports:
       - "8080:8080"
     networks: 
@@ -51,9 +56,11 @@ services:
     depends_on:
       migrator:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   redis:
-    image: redis:latest
+    image: redis:8.12
     container_name: app-redis
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS__PASSWORD}"]
     environment:
@@ -65,7 +72,7 @@ services:
     networks:
       - app_network
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a ${REDIS__PASSWORD} ping | grep PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -77,3 +84,4 @@ networks:
 
 volumes:
   redis_data:
+  postgres_data:

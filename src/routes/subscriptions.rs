@@ -6,6 +6,8 @@ use serde::Deserialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::startup::AppData;
+
 static NAME_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[\w\s\-]+$").unwrap());
 static EMAIL_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b").unwrap());
@@ -17,10 +19,10 @@ pub struct SubscribeFormData {
 }
 
 //  POST    /subscriptions
-#[tracing::instrument(name = "Add new subscriber", skip(pg_connection))]
+#[tracing::instrument(name = "Add new subscriber", skip(app_data))]
 pub async fn subscribe(
     form: actix_web::web::Form<SubscribeFormData>,
-    pg_connection: web::Data<PgPool>,
+    app_data: web::Data<AppData>,
 ) -> HttpResponse {
     if !NAME_RE.is_match(&form.name) {
         return HttpResponse::BadRequest().finish();
@@ -29,7 +31,7 @@ pub async fn subscribe(
         return HttpResponse::BadRequest().finish();
     }
 
-    match insert_subscriber(&pg_connection, &form.name, &form.email).await {
+    match insert_subscriber(&app_data.pg_pool, &form.name, &form.email).await {
         Ok(_) => HttpResponse::Created(),
         Err(sqlx::Error::Database(e)) if e.is_unique_violation() => {
             tracing::info!("Duplicate subscriber (email already exists)");
